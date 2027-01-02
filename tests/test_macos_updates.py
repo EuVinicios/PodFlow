@@ -89,6 +89,35 @@ class UpdateTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 updates.send("unsafe@192.168.1.1")
 
+    def test_send_defers_when_mac_offline_and_preserves_other_errors(self):
+        delivered = self.base / "delivered"
+        with patch.object(updates, "BASE", self.app.parent), patch.object(updates, "STATE", self.base), \
+                patch.object(updates.subprocess, "run") as run, \
+                patch("builtins.print") as printed:
+            target = "test@100.64.0.1"
+            run.side_effect = updates.subprocess.CalledProcessError(255, ["ssh"])
+            self.assertIsNone(updates.send(target))
+            self.assertFalse(delivered.exists())
+            self.assertIn("SSH 255", printed.call_args.args[0])
+
+            run.side_effect = updates.subprocess.TimeoutExpired(["ssh"], 155)
+            self.assertIsNone(updates.send(target))
+            self.assertFalse(delivered.exists())
+            self.assertIn("timeout SSH", printed.call_args.args[0])
+
+            for code in (1, 2):
+                run.side_effect = updates.subprocess.CalledProcessError(code, ["ssh"])
+                with self.assertRaises(updates.subprocess.CalledProcessError) as ctx:
+                    updates.send(target)
+                self.assertEqual(ctx.exception.returncode, code)
+                self.assertFalse(delivered.exists())
+
+            digest = updates.package(self.app)[1]
+            run.side_effect = None
+            run.return_value.stdout = digest.encode()
+            updates.send(target)
+            self.assertEqual(delivered.read_text(), f"{target} {digest}")
+
     def queue(self):
         native = self.app / "_macos"
         native.mkdir(exist_ok=True)
