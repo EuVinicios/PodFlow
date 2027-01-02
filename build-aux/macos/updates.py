@@ -162,7 +162,16 @@ def send(target, force=False):
     cmd = ["/usr/bin/ssh", "-T", "-oBatchMode=yes", "-oStrictHostKeyChecking=yes",
            "-oConnectTimeout=8", "-oServerAliveInterval=10", "-oServerAliveCountMax=2",
            target, f"/usr/bin/python3 -IB {RECEIVER} receive {digest}"]
-    reply = subprocess.run(cmd, input=payload, stdout=subprocess.PIPE, timeout=155, check=True)
+    try:
+        reply = subprocess.run(cmd, input=payload, stdout=subprocess.PIPE, timeout=155, check=True)
+    except subprocess.TimeoutExpired:
+        print(f"Mac indisponível em {target} (timeout SSH); envio de PodFlow {version} ({digest[:12]}) adiado", flush=True)
+        return
+    except subprocess.CalledProcessError as exc:
+        if exc.returncode == 255:
+            print(f"Mac indisponível em {target} (SSH 255); envio de PodFlow {version} ({digest[:12]}) adiado", flush=True)
+            return
+        raise
     if reply.stdout.strip() != digest.encode():
         raise RuntimeError("Mac não confirmou o recebimento")
     tmp = state.with_suffix(".new")
