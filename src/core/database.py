@@ -7,6 +7,7 @@ GObject signals, always delivered on the GTK main thread.
 
 from __future__ import annotations
 
+import hashlib
 import json
 import sqlite3
 import threading
@@ -19,13 +20,15 @@ from typing import Any
 from gi.repository import GObject
 
 from .. import config
+from ..i18n import _
 from ..models import Episode, Podcast, StudyNote, TranscriptSegment, TranscriptWord, itunes_podcast_id
 from ..utils import tasks
 from . import seed_data
 from .review import ensure_review_cards
+from .speaking import SpeakingSession, SpeakingTarget, SpeakingTurn
 from .transcript_join import CHUNK_SECONDS, OVERLAP_SECONDS, merge_chunk
 
-SCHEMA_VERSION = 5
+SCHEMA_VERSION = 6
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS podcasts (
@@ -180,6 +183,43 @@ CREATE TABLE IF NOT EXISTS review_log (
 );
 CREATE INDEX IF NOT EXISTS idx_review_log_time ON review_log(rated_at);
 CREATE INDEX IF NOT EXISTS idx_review_log_card ON review_log(card_id);
+
+CREATE TABLE IF NOT EXISTS speaking_sessions (
+    id            TEXT PRIMARY KEY,
+    mode          TEXT NOT NULL,
+    level         TEXT NOT NULL DEFAULT 'B1',
+    feedback_mode TEXT NOT NULL DEFAULT 'immediate',
+    scenario      TEXT NOT NULL DEFAULT '',
+    podcast_id    TEXT NOT NULL DEFAULT '',
+    targets_json  TEXT NOT NULL DEFAULT '[]',
+    summary_json  TEXT NOT NULL DEFAULT '',
+    turns_count   INTEGER NOT NULL DEFAULT 0,
+    words_spoken  INTEGER NOT NULL DEFAULT 0,
+    avg_accuracy  REAL NOT NULL DEFAULT 0,
+    avg_wpm       REAL NOT NULL DEFAULT 0,
+    duration_sec  REAL NOT NULL DEFAULT 0,
+    created_at    INTEGER NOT NULL,
+    updated_at    INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_speaking_sessions_time ON speaking_sessions(updated_at DESC);
+
+CREATE TABLE IF NOT EXISTS speaking_turns (
+    id            INTEGER PRIMARY KEY AUTOINCREMENT,
+    session_id    TEXT NOT NULL REFERENCES speaking_sessions(id) ON DELETE CASCADE,
+    role          TEXT NOT NULL,
+    text          TEXT NOT NULL,
+    translation   TEXT NOT NULL DEFAULT '',
+    target_text   TEXT NOT NULL DEFAULT '',
+    better_way    TEXT NOT NULL DEFAULT '',
+    feedback_note TEXT NOT NULL DEFAULT '',
+    save_term     TEXT NOT NULL DEFAULT '',
+    save_meaning  TEXT NOT NULL DEFAULT '',
+    accuracy      REAL NOT NULL DEFAULT 0,
+    wpm           REAL NOT NULL DEFAULT 0,
+    duration_sec  REAL NOT NULL DEFAULT 0,
+    created_at    INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_speaking_turns_session ON speaking_turns(session_id, id);
 """
 
 _EPISODE_SELECT = """
@@ -285,6 +325,7 @@ class Database(GObject.Object):
         "sync-actions-changed": (GObject.SignalFlags.RUN_FIRST, None, ()),
         "transcript-changed": (GObject.SignalFlags.RUN_FIRST, None, (str,)),
         "study-notes-changed": (GObject.SignalFlags.RUN_FIRST, None, ()),
+        "speaking-changed": (GObject.SignalFlags.RUN_FIRST, None, ()),
     }
 
     def __init__(self, path: str | Path | None = None, seed: bool = True):
@@ -1127,3 +1168,214 @@ class Database(GObject.Object):
     def delete_study_note(self, note_id: str) -> None:
         self._exec("UPDATE study_notes SET saved = 0 WHERE id = ?", (note_id,))
         self._emit("study-notes-changed")
+
+    # -- speaking & conversation practice ------------------------------------------
+
+    @staticmethod
+    def _speaking_session(row: sqlite3.Row) -> SpeakingSession:
+        try:
+            raw_targets = json.loads(row["targets_json"] or "[]")
+            targets = [SpeakingTarget.from_dict(item) for item in raw_targets
+                       if isinstance(item, dict)]
+        except ValueError:
+            targets = []
+        try:
+            raw_summary = json.loads(row["summary_json"]) if row["summary_json"] else {}
+            summary = raw_summary if isinstance(raw_summary, dict) else {}
+        except ValueError:
+            summary = {}
+        return SpeakingSession(
+            id=row["id"],
+            mode=row["mode"],
+            level=row["level"],
+            feedback_mode=row["feedback_mode"],
+            scenario=row["scenario"],
+            podcast_id=row["podcast_id"],
+            targets=targets,
+            summary=summary,
+            turns_count=int(row["turns_count"]),
+            words_spoken=int(row["words_spoken"]),
+            avg_accuracy=float(row["avg_accuracy"]),
+            avg_wpm=float(row["avg_wpm"]),
+            duration_sec=float(row["duration_sec"]),
+            created_at=int(row["created_at"]),
+            updated_at=int(row["updated_at"]),
+        )
+
+    @staticmethod
+    def _speaking_turn(row: sqlite3.Row) -> SpeakingTurn:
+        return SpeakingTurn(
+            id=int(row["id"]),
+            session_id=row["session_id"],
+            role=row["role"],
+            text=row["text"],
+            translation=row["translation"],
+            target_text=row["target_text"],
+            better_way=row["better_way"],
+            feedback_note=row["feedback_note"],
+            save_term=row["save_term"],
+            save_meaning=row["save_meaning"],
+            accuracy=float(row["accuracy"]),
+            wpm=float(row["wpm"]),
+            duration_sec=float(row["duration_sec"]),
+            created_at=int(row["created_at"]),
+        )
+
+    def create_speaking_session(self, session_id: str, mode: str, *,
+                                level: str = "B1",
+                                feedback_mode: str = "immediate",
+                                scenario: str = "",
+                                podcast_id: str = "",
+                                targets: list[SpeakingTarget] | None = None) -> SpeakingSession:
+        now = _now()
+        encoded_targets = json.dumps([t.to_dict() for t in (targets or [])],
+                                     ensure_ascii=False, separators=(",", ":"))
+        self._exec(
+            """INSERT INTO speaking_sessions
+                   (id, mode, level, feedback_mode, scenario, podcast_id, targets_json,
+                    summary_json, created_at, updated_at)
+               VALUES (?, ?, ?, ?, ?, ?, ?, '', ?, ?)""",
+            (session_id, mode, level, feedback_mode, scenario, podcast_id,
+             encoded_targets, now, now),
+        )
+        self._emit("speaking-changed")
+        session = self.get_speaking_session(session_id)
+        assert session is not None
+        return session
+
+    def update_speaking_session(self, session_id: str, *,
+                                summary: dict[str, object] | None = None,
+                                turns_count: int | None = None,
+                                words_spoken: int | None = None,
+                                avg_accuracy: float | None = None,
+                                avg_wpm: float | None = None,
+                                duration_sec: float | None = None) -> None:
+        sets = ["updated_at = ?"]
+        params: list[Any] = [_now()]
+        if summary is not None:
+            sets.append("summary_json = ?")
+            params.append(json.dumps(summary, ensure_ascii=False, separators=(",", ":")))
+        if turns_count is not None:
+            sets.append("turns_count = ?")
+            params.append(max(0, int(turns_count)))
+        if words_spoken is not None:
+            sets.append("words_spoken = ?")
+            params.append(max(0, int(words_spoken)))
+        if avg_accuracy is not None:
+            sets.append("avg_accuracy = ?")
+            params.append(round(max(0.0, min(100.0, float(avg_accuracy))), 1))
+        if avg_wpm is not None:
+            sets.append("avg_wpm = ?")
+            params.append(round(max(0.0, float(avg_wpm)), 1))
+        if duration_sec is not None:
+            sets.append("duration_sec = ?")
+            params.append(round(max(0.0, float(duration_sec)), 2))
+        params.append(session_id)
+        self._exec(f"UPDATE speaking_sessions SET {', '.join(sets)} WHERE id = ?", params)
+        self._emit("speaking-changed")
+
+    def add_speaking_turn(self, session_id: str, role: str, text: str, *,
+                          translation: str = "",
+                          target_text: str = "",
+                          better_way: str = "",
+                          feedback_note: str = "",
+                          save_term: str = "",
+                          save_meaning: str = "",
+                          accuracy: float = 0.0,
+                          wpm: float = 0.0,
+                          duration_sec: float = 0.0) -> SpeakingTurn:
+        now = _now()
+        with self._tx() as conn:
+            cur = conn.execute(
+                """INSERT INTO speaking_turns
+                       (session_id, role, text, translation, target_text, better_way,
+                        feedback_note, save_term, save_meaning, accuracy, wpm,
+                        duration_sec, created_at)
+                   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                (session_id, role, text, translation, target_text, better_way,
+                 feedback_note, save_term, save_meaning, round(float(accuracy), 1),
+                 round(float(wpm), 1), round(float(duration_sec), 2), now),
+            )
+            turn_id = int(cur.lastrowid)
+            conn.execute("UPDATE speaking_sessions SET updated_at = ? WHERE id = ?",
+                         (now, session_id))
+        self._emit("speaking-changed")
+        return SpeakingTurn(
+            id=turn_id, session_id=session_id, role=role, text=text,
+            translation=translation, target_text=target_text, better_way=better_way,
+            feedback_note=feedback_note, save_term=save_term, save_meaning=save_meaning,
+            accuracy=round(float(accuracy), 1), wpm=round(float(wpm), 1),
+            duration_sec=round(float(duration_sec), 2), created_at=now,
+        )
+
+    def get_speaking_session(self, session_id: str) -> SpeakingSession | None:
+        row = self._one("SELECT * FROM speaking_sessions WHERE id = ?", (session_id,))
+        return self._speaking_session(row) if row else None
+
+    def list_speaking_sessions(self, limit: int = 20) -> list[SpeakingSession]:
+        rows = self._query(
+            "SELECT * FROM speaking_sessions WHERE turns_count > 0 OR summary_json != '' "
+            "ORDER BY updated_at DESC, created_at DESC LIMIT ?",
+            (max(1, int(limit)),),
+        )
+        return [self._speaking_session(row) for row in rows]
+
+    def list_speaking_turns(self, session_id: str) -> list[SpeakingTurn]:
+        rows = self._query(
+            "SELECT * FROM speaking_turns WHERE session_id = ? ORDER BY id",
+            (session_id,),
+        )
+        return [self._speaking_turn(row) for row in rows]
+
+    def delete_speaking_session(self, session_id: str) -> None:
+        self._exec("DELETE FROM speaking_sessions WHERE id = ?", (session_id,))
+        self._emit("speaking-changed")
+
+    def save_speaking_expression(self, term: str, meaning: str, tip: str = "",
+                                 sentence: str = "", *, episode_id: str = "",
+                                 start: float = 0.0, end: float = 0.0) -> StudyNote:
+        """Save an expression from speaking practice into the notebook and SRS deck."""
+        term = term.strip()
+        meaning = meaning.strip()
+        tip = tip.strip()
+        sentence = (sentence or term).strip()
+        if not term or not meaning:
+            raise ValueError("Expression and meaning are required")
+
+        target_ep = episode_id if (episode_id and self.get_episode(episode_id) is not None) else ""
+        if not target_ep:
+            anchor_pod = "speaking:coach"
+            target_ep = "speaking:notebook"
+            with self._tx() as conn:
+                conn.execute(
+                    """INSERT INTO podcasts (id, title, author, description, subscribed, is_seed)
+                       VALUES (?, ?, 'PodFlow', ?, 0, 0)
+                       ON CONFLICT(id) DO NOTHING""",
+                    (anchor_pod, _("Conversação em Inglês"),
+                     _("Expressões salvas durante a prática de fala.")),
+                )
+                conn.execute(
+                    """INSERT INTO episodes (id, podcast_id, title, duration, published)
+                       VALUES (?, ?, ?, 0, 0)
+                       ON CONFLICT(id) DO NOTHING""",
+                    (target_ep, anchor_pod, _("Expressões da prática de fala")),
+                )
+
+        digest = hashlib.sha1(f"{target_ep}\n{sentence.lower()}\n{term.lower()}".encode("utf-8")).hexdigest()[:20]
+        note_id = f"sp_{digest}"
+        explanation = f"• {term} — {meaning}"
+        if tip:
+            explanation += f" ({tip})"
+        note = StudyNote(
+            id=note_id,
+            episode_id=target_ep,
+            text=sentence,
+            start=max(0.0, float(start)),
+            end=max(0.0, float(end)),
+            translation=meaning if sentence.casefold() == term.casefold() else "",
+            explanation=explanation,
+            saved=True,
+            created_at=_now(),
+        )
+        self.save_study_note(note, cards=[(term, meaning, tip)])
+        return note

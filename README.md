@@ -37,9 +37,9 @@ Apple Podcasts Brasil ([/charts](https://podcasts.apple.com/br/charts) e
   busque palavras e repita frases. Com sua própria chave do OpenRouter, você também pode
   gerar transcrições ao vivo, ver traduções frase a frase e salvar expressões no caderno
   de estudos. O OpenRouter pode cobrar pelo uso.
-- **Estudos → Inglês**: encontre expressões de todos os episódios e revise com flashcards
-  no contexto em que as ouviu. Escolha entre repetição espaçada e prática livre, sem precisar
-  de IA para revisar, ou exporte os cartões para o Anki Desktop.
+- **Estudos → Inglês**: encontre expressões de todos os episódios, revise com flashcards
+  no contexto em que as ouviu e pratique a fala com **Conversa com IA**, **Shadowing** e
+  **Fluência 3-2-1**. Exporte os cartões para o Anki Desktop quando quiser.
 - **Página do programa**: cabeçalho imersivo, botão que continua o episódio em andamento,
   descrição com “Ver mais”, filtros Todos / Não ouvidos / Baixados e ordem dos episódios.
 - **Player sempre à mão**: −15 s / +30 s, velocidade de 0,5× a 2,5× **sem alterar o tom da voz**,
@@ -71,6 +71,26 @@ O site mostra como [configurar IA e transcrição](https://euvinicios.github.io/
 [treinar com flashcards](https://euvinicios.github.io/PodFlow/#guia-flashcards),
 [sincronizar seus podcasts](https://euvinicios.github.io/PodFlow/#guia-sync) e
 [adicionar um podcast pelo feed RSS](https://euvinicios.github.io/PodFlow/#guia-rss).
+
+### Prática de conversação · 0.14.0
+
+Em **Estudos → Inglês → Conversação** (ou em **Menu → Praticar conversação**), treine a fala
+direto com a base de frases e expressões que você já salvou nos podcasts:
+
+- **Conversa com IA** (voz ou texto): escolha o nível (`A2` a `C1`), o cenário e o momento das
+  correções (**Suave a cada turno** ou **Só no resumo final**). O tutor destaca automaticamente
+  as expressões do seu caderno que você usou e permite salvar sugestões direto nos flashcards.
+- **Shadowing guiado**: ouça a frase modelo (TTS local ou trecho original do podcast), grave sua
+  voz e ouça para comparar — funciona 100% offline. Com OpenRouter conectado, mostra precisão %,
+  ritmo em ppm e comparação palavra por palavra.
+- **Fluência 3-2-1**: três rodadas progressivamente mais curtas (**90s → 60s → 45s**) para
+  reduzir hesitações e ganhar automaticidade.
+
+O áudio do microfone é gravado localmente em memória via GStreamer e só é enviado ao OpenRouter
+se você conectar sua própria chave e usar transcrição/conversa com IA. No Snap, libere o microfone
+com `sudo snap connect podflow:audio-record`.
+
+<img src="data/screenshots/speaking-light.png" width="780" alt="Prática de shadowing com comparação palavra por palavra">
 
 ### Estudar frase · 0.13.1
 
@@ -163,6 +183,7 @@ Procure por **PodFlow** na Central de Aplicativos ou instale pelo terminal:
 ```bash
 sudo snap install podflow
 sudo snap connect podflow:password-manager-service   # opcional: acesso ao chaveiro do sistema
+sudo snap connect podflow:audio-record               # opcional: microfone para prática de fala
 ```
 
 > A publicação na Snap Store está descrita em

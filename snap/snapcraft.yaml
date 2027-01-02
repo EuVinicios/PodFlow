@@ -36,6 +36,8 @@ apps:
       - network-bind
       - network-status
       - audio-playback
+      # Optional microphone capture for speaking practice (`snap connect podflow:audio-record`).
+      - audio-record
       # Keeps the sync password in the GNOME keyring. Until the store grants
       # auto-connection, users run: snap connect podflow:password-manager-service
       - password-manager-service

@@ -4,6 +4,18 @@ Todas as mudanças relevantes do PodFlow são registradas aqui.
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o projeto usa
 [versionamento semântico](https://semver.org/lang/pt-BR/).
 
+## [0.14.0] - 2027-01-02
+
+### Adicionado
+
+- **Estudos → Inglês → Conversação**: novo módulo de prática de fala integrado ao caderno de estudos e aos flashcards SRS, com três métodos complementares validados na aquisição de segunda língua:
+  - **Conversa com IA** (voz ou texto): diálogo calibrado ao nível CEFR (`A2` a `C1`) em cinco cenários, usando expressões priorizadas do seu caderno (começando por **Para reforçar** e **A revisar**), com recasts naturais, escolha entre correção suave a cada turno ou só no resumo final, botão **Preciso de ajuda** e **Salvar no caderno** em um clique.
+  - **Shadowing guiado**: ouça a frase modelo (TTS local normal/devagar ou trecho original do podcast), grave sua voz e ouça para comparar — funciona 100% offline. Com OpenRouter conectado, exibe transcrição literal, precisão %, ritmo em ppm e comparação palavra por palavra.
+  - **Fluência 3-2-1**: três rodadas cronometradas e cada vez mais curtas (90s, 60s e 45s) sobre os trechos do caderno para reduzir hesitações e ganhar automaticidade, com gravação local e resumo opcional com IA.
+- **Praticar fala** direto nos detalhes expandidos de cada anotação e cartão no caderno, além do atalho **Praticar conversação** no menu principal.
+- **Histórico de sessões de fala** salvo localmente no banco SQLite v6, com migração automática sem alterar suas notas ou revisões.
+- **Permissões de microfone**: plug opcional `audio-record` no Snap (`sudo snap connect podflow:audio-record`) e `NSMicrophoneUsageDescription` no app nativo do macOS.
+
 ## [0.13.1] - 2026-12-25
 
 - **Estudos → Inglês**: cada anotação e flashcard separa o original da tradução, com o podcast e os controles em outra linha. Clique no horário para ouvir o áudio ou expanda a anotação para ler o texto completo, o vocabulário e as dicas.

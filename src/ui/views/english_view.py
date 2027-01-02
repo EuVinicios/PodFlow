@@ -9,6 +9,7 @@ from datetime import date, datetime, timedelta
 from gi.repository import Adw, Gio, GLib, Gtk, Pango
 
 from ...core.review import study_details
+from ...core.speaking import FEEDBACK_MODES, LEVELS, MODES, SCENARIOS, select_targets
 from ...core.study_library import StudyLibrary, anki_tsv
 from ...i18n import _, ngettext
 from ...utils import tasks
@@ -75,9 +76,10 @@ class _StudyRow(Gtk.ListBoxRow):
 class EnglishView(ViewPage):
     __gtype_name__ = "PodFlowEnglishView"
 
-    def __init__(self, dialog):
+    def __init__(self, dialog, speaking=None):
         super().__init__(_("Inglês"), "english")
         self.dialog = dialog
+        self.speaking = speaking
         self.library = StudyLibrary(self.app.db)
         self._timer = 0
         self._loaded = 0
@@ -85,6 +87,12 @@ class EnglishView(ViewPage):
         self._last_filters = None
         self._filters_updating = False
         self._status = ("", "due", "new", "scheduled", "difficult")
+        self._speak_mode = "conversation"
+        self._speak_level = "B1"
+        self._speak_scenario = "notebook"
+        self._speak_feedback = "immediate"
+        self._speak_targets = []
+        self._speak_updating = False
         self.content = page_box(20)
         self.content.set_valign(Gtk.Align.START)
         self.scroll = scrolled_page(self.content, maximum=1140)
@@ -92,7 +100,8 @@ class EnglishView(ViewPage):
         self.dashboard = Gtk.Box(spacing=16, homogeneous=True)
         self.content.append(self.dashboard)
         self.tabs = Adw.ToggleGroup(css_classes=["round"], homogeneous=True, can_shrink=True)
-        for name, title in (("notes", _("Caderno")), ("cards", _("Flashcards")), ("routine", _("Rotina"))):
+        for name, title in (("notes", _("Caderno")), ("cards", _("Flashcards")),
+                            ("speaking", _("Conversação")), ("routine", _("Rotina"))):
             self.tabs.add(Adw.Toggle(name=name, label=title))
         self.tabs.set_active_name("notes")
         self.tab_row = Gtk.Box(spacing=10)
@@ -137,6 +146,8 @@ class EnglishView(ViewPage):
         self.more = Gtk.Button(label=_("Carregar mais"), halign=Gtk.Align.CENTER, css_classes=["pill"])
         self.more.connect("clicked", lambda *_: self._list(append=True))
         self.browser.append(self.more)
+        self.speaking_panel = _column(14, visible=False)
+        self.content.append(self.speaking_panel)
         self.options = _column(16)
         self.content.append(self.options)
         self.tabs.connect("notify::active-name", lambda *_: self._show_tab())
@@ -144,6 +155,7 @@ class EnglishView(ViewPage):
         for dropdown in (self.podcast, self.state):
             dropdown.connect("notify::selected", lambda *_: self._filter())
         self.app.db.connect("study-notes-changed", lambda *_: self.schedule_rebuild())
+        self.app.db.connect("speaking-changed", lambda *_: self.schedule_rebuild())
         self.app.ai.connect("changed", lambda *_: self.schedule_rebuild())
         dialog.connect("reviewed", lambda *_: self.schedule_rebuild(80))
         dialog.routine.connect("changed", self._routine_changed)
@@ -160,7 +172,7 @@ class EnglishView(ViewPage):
         self.dashboard.set_homogeneous(not compact)
         self.tabs.set_hexpand(compact)
         self.tab_spacer.set_visible(not compact)
-        self.count.set_visible(not compact and self.tabs.get_active_name() != "routine")
+        self.count.set_visible(not compact and self.tabs.get_active_name() not in ("routine", "speaking"))
         self.podcast.set_hexpand(compact)
         self.selectors.set_orientation(orientation)
         self.schedule_rebuild(50)
@@ -286,19 +298,245 @@ class EnglishView(ViewPage):
     def _show_tab(self):
         tab = self.tabs.get_active_name()
         routine = tab == "routine"
+        speaking = tab == "speaking"
         if self.dashboard.get_last_child():
             self.dashboard.get_last_child().set_visible(not self.compact or routine)
         self.options.set_visible(routine)
-        self.browser.set_visible(not routine)
-        self.count.set_visible(not routine and not self.compact)
+        self.speaking_panel.set_visible(speaking)
+        self.browser.set_visible(not routine and not speaking)
+        self.count.set_visible(not routine and not speaking and not self.compact)
         clear(self.options)
         if routine:
             self.dialog.routine.populate(self.options, self.dialog.deck.summary())
+            return
+        if speaking:
+            self._build_speaking_tab()
             return
         self.actions.set_visible(tab == "cards")
         self.state.set_visible(tab == "cards")
         self.search.set_placeholder_text(_("Buscar nos flashcards") if tab == "cards" else _("Buscar no caderno"))
         self._list()
+
+    def _build_speaking_tab(self):
+        clear(self.speaking_panel)
+        setup = _column(10, css_classes=["card", "speaking-setup"])
+        self.speaking_panel.append(setup)
+
+        mode_group = Adw.ToggleGroup(css_classes=["round"], homogeneous=True, can_shrink=True)
+        mode_desc_map = {}
+        for key, title, desc in MODES:
+            mode_group.add(Adw.Toggle(name=key, label=_(title)))
+            mode_desc_map[key] = _(desc)
+        mode_group.set_active_name(self._speak_mode)
+        setup.append(mode_group)
+
+        mode_desc = label(mode_desc_map.get(self._speak_mode, ""), ("dim-label",), wrap=True)
+        setup.append(mode_desc)
+
+        grid = Gtk.Box(
+            orientation=Gtk.Orientation.VERTICAL if self.compact else Gtk.Orientation.HORIZONTAL,
+            spacing=10,
+            homogeneous=not self.compact,
+        )
+        setup.append(grid)
+
+        pod_box = _column(4)
+        pod_box.append(label(_("Base de frases"), ("caption-heading", "dim-label")))
+        pod_titles = [text if len(text) <= 24 else text[:23] + "…" for _, text in self._podcasts]
+        pod_dd = Gtk.DropDown(model=Gtk.StringList.new(pod_titles or [_("Todos os podcasts")]))
+        pod_dd.set_selected(self.podcast.get_selected())
+        pod_box.append(pod_dd)
+        grid.append(pod_box)
+
+        level_box = _column(4)
+        level_box.append(label(_("Nível"), ("caption-heading", "dim-label")))
+        level_keys = [k for k, _t in LEVELS]
+        level_dd = Gtk.DropDown(model=Gtk.StringList.new([_(t) for _k, t in LEVELS]))
+        level_dd.set_selected(level_keys.index(self._speak_level) if self._speak_level in level_keys else 1)
+        level_box.append(level_dd)
+        grid.append(level_box)
+
+        conv_row = Gtk.Box(
+            orientation=Gtk.Orientation.VERTICAL if self.compact else Gtk.Orientation.HORIZONTAL,
+            spacing=10,
+            homogeneous=not self.compact,
+            visible=(self._speak_mode == "conversation"),
+        )
+        scen_box = _column(4)
+        scen_box.append(label(_("Cenário"), ("caption-heading", "dim-label")))
+        scen_keys = [k for k, _t in SCENARIOS]
+        scen_dd = Gtk.DropDown(model=Gtk.StringList.new([_(t) for _k, t in SCENARIOS]))
+        scen_dd.set_selected(scen_keys.index(self._speak_scenario) if self._speak_scenario in scen_keys else 0)
+        scen_box.append(scen_dd)
+        conv_row.append(scen_box)
+
+        fb_box = _column(4)
+        fb_box.append(label(_("Correções"), ("caption-heading", "dim-label")))
+        fb_keys = [k for k, _t in FEEDBACK_MODES]
+        fb_dd = Gtk.DropDown(model=Gtk.StringList.new([_(t) for _k, t in FEEDBACK_MODES]))
+        fb_dd.set_selected(fb_keys.index(self._speak_feedback) if self._speak_feedback in fb_keys else 0)
+        fb_box.append(fb_dd)
+        conv_row.append(fb_box)
+        setup.append(conv_row)
+
+        def refresh_targets(shuffle=False):
+            pid = self._podcasts[pod_dd.get_selected()][0] if pod_dd.get_selected() < len(self._podcasts) else ""
+            self._speak_targets = select_targets(self.library, podcast_id=pid, limit=4, shuffle=shuffle)
+            clear(chips)
+            for target in self._speak_targets:
+                chip = Gtk.Box(spacing=4, css_classes=["speaking-chip"])
+                chip.append(label(target.term, ("caption-heading",)))
+                if target.meaning:
+                    chip.set_tooltip_text(target.meaning)
+                chips.append(chip)
+
+        target_head = Gtk.Box(spacing=8)
+        target_head.append(label(_("Expressões da próxima sessão"), ("caption-heading", "dim-label")))
+        target_head.append(Gtk.Box(hexpand=True))
+        shuffle_btn = Gtk.Button(
+            child=Adw.ButtonContent(icon_name="media-playlist-shuffle-symbolic",
+                                    label=_("Trocar expressões")),
+            css_classes=["flat", "caption"],
+        )
+        shuffle_btn.connect("clicked", lambda *_: refresh_targets(shuffle=True))
+        target_head.append(shuffle_btn)
+        setup.append(target_head)
+
+        chips = Gtk.FlowBox(selection_mode=Gtk.SelectionMode.NONE, row_spacing=6, column_spacing=6,
+                            max_children_per_line=6, homogeneous=False)
+        setup.append(chips)
+        if not self._speak_targets:
+            refresh_targets(shuffle=False)
+        else:
+            for target in self._speak_targets:
+                chip = Gtk.Box(spacing=4, css_classes=["speaking-chip"])
+                chip.append(label(target.term, ("caption-heading",)))
+                if target.meaning:
+                    chip.set_tooltip_text(target.meaning)
+                chips.append(chip)
+
+        auto_row = Gtk.Box(spacing=10)
+        auto_row.append(label(_("Ouvir automaticamente as respostas do tutor"), ("heading",), wrap=True))
+        auto_row.append(Gtk.Box(hexpand=True))
+        auto_sw = Gtk.Switch(active=bool(self.app.db.get_setting("speaking_autoplay", True)),
+                             valign=Gtk.Align.CENTER)
+        auto_sw.connect("notify::active", lambda sw, *_:
+                        self.app.db.set_setting("speaking_autoplay", sw.get_active()))
+        auto_row.append(auto_sw)
+        setup.append(auto_row)
+
+        def on_mode_change(*_a):
+            self._speak_mode = mode_group.get_active_name()
+            mode_desc.set_text(mode_desc_map.get(self._speak_mode, ""))
+            conv_row.set_visible(self._speak_mode == "conversation")
+            update_ai_hint()
+
+        mode_group.connect("notify::active-name", on_mode_change)
+        pod_dd.connect("notify::selected", lambda *_: refresh_targets(shuffle=False))
+        level_dd.connect("notify::selected", lambda *_: setattr(
+            self, "_speak_level", level_keys[level_dd.get_selected()]))
+        scen_dd.connect("notify::selected", lambda *_: setattr(
+            self, "_speak_scenario", scen_keys[scen_dd.get_selected()]))
+        fb_dd.connect("notify::selected", lambda *_: setattr(
+            self, "_speak_feedback", fb_keys[fb_dd.get_selected()]))
+
+        action_row = Gtk.Box(
+            orientation=Gtk.Orientation.VERTICAL if self.compact else Gtk.Orientation.HORIZONTAL,
+            spacing=10,
+        )
+        start_btn = Gtk.Button(
+            child=Adw.ButtonContent(icon_name="audio-input-microphone-symbolic",
+                                    label=_("Iniciar prática de fala")),
+            css_classes=["pill", "suggested-action"],
+        )
+        start_btn.connect("clicked", lambda *_: self._start_speaking(
+            podcast_id=self._podcasts[pod_dd.get_selected()][0]
+            if pod_dd.get_selected() < len(self._podcasts) else "",
+        ))
+        action_row.append(start_btn)
+
+        ai_note = label(
+            _("Shadowing e Fluência 3-2-1 funcionam offline. A conversa com IA e a avaliação "
+              "palavra por palavra usam sua chave do OpenRouter."),
+            ("caption", "dim-label"), wrap=True,
+        )
+
+        def update_ai_hint():
+            ai_note.set_visible(not self.app.ai.configured)
+
+        update_ai_hint()
+        setup.append(action_row)
+        setup.append(ai_note)
+
+        # Recent sessions history
+        sessions = self.app.db.list_speaking_sessions(limit=12)
+        if sessions:
+            hist_box = _column(10, css_classes=["card", "review-tools"])
+            hist_box.append(label(_("Sessões recentes"), ("title-3",)))
+            mode_names = {k: _(t) for k, t, _d in MODES}
+            for sess in sessions:
+                row = _column(4, css_classes=["english-term"])
+                top = Gtk.Box(spacing=8)
+                top.append(label(mode_names.get(sess.mode, sess.mode), ("heading",)))
+                top.append(label(sess.level, ("transcript-status-pill",)))
+                top.append(label(format_date(sess.updated_at or sess.created_at),
+                                 ("caption", "dim-label")))
+                top.append(Gtk.Box(hexpand=True))
+                if sess.avg_accuracy > 0:
+                    top.append(label(_("{n}% de precisão").format(n=int(round(sess.avg_accuracy))),
+                                     ("caption-heading", "accent", "numeric")))
+                if sess.avg_wpm > 0:
+                    top.append(label(_("{n} ppm").format(n=int(round(sess.avg_wpm))),
+                                     ("caption", "dim-label", "numeric")))
+                del_btn = _button("user-trash-symbolic", _("Excluir sessão"),
+                                  lambda sid=sess.id: self.app.db.delete_speaking_session(sid))
+                top.append(del_btn)
+                row.append(top)
+                meta_parts = []
+                if sess.turns_count:
+                    meta_parts.append(ngettext("1 turno", "{n} turnos", sess.turns_count)
+                                      .format(n=sess.turns_count))
+                if sess.words_spoken:
+                    meta_parts.append(ngettext("1 palavra", "{n} palavras", sess.words_spoken)
+                                      .format(n=sess.words_spoken))
+                if meta_parts:
+                    row.append(label("  ·  ".join(meta_parts), ("caption", "dim-label")))
+                overview = sess.summary.get("overview") if isinstance(sess.summary, dict) else ""
+                if isinstance(overview, str) and overview:
+                    row.append(label(overview, ("caption",), wrap=True))
+                hist_box.append(row)
+            self.speaking_panel.append(hist_box)
+
+    def _get_speaking_dialog(self):
+        if self.speaking is not None:
+            return self.speaking
+        if hasattr(self.window, "speaking"):
+            return self.window.speaking
+        from ..speaking import SpeakingDialog
+
+        self.speaking = SpeakingDialog(self.app, voice=self.dialog.voice)
+        return self.speaking
+
+    def _start_speaking(self, *, mode=None, targets=None, podcast_id=""):
+        dialog = self._get_speaking_dialog()
+        chosen_mode = mode or self._speak_mode
+        chosen_targets = targets if targets is not None else (
+            self._speak_targets or select_targets(self.library, podcast_id=podcast_id, limit=4)
+        )
+        dialog.start(
+            self.window,
+            mode=chosen_mode,
+            targets=chosen_targets,
+            level=self._speak_level,
+            scenario=self._speak_scenario,
+            feedback_mode=self._speak_feedback,
+            podcast_id=podcast_id,
+        )
+
+    def _practice_speaking_note(self, entry):
+        self.dialog.voice.stop()
+        targets = select_targets(self.library, note_id=entry.note.id, limit=3)
+        self._start_speaking(mode="shadowing", targets=targets, podcast_id=entry.podcast_id)
 
     def _filter(self):
         # A delayed search can arrive after navigating away or closing the window.
@@ -408,6 +646,14 @@ class EnglishView(ViewPage):
                             css_classes=["review-link", "pill", "transcript-action-pill"])
         listen.connect("clicked", lambda *_: self._listen(note))
         tools.append(listen)
+        speak_btn = Gtk.Button(
+            child=Adw.ButtonContent(icon_name="audio-input-microphone-symbolic",
+                                    label=_("Praticar fala"), can_shrink=True),
+            tooltip_text=_("Treinar shadowing com esta frase"),
+            css_classes=["pill", "transcript-action-pill"],
+        )
+        speak_btn.connect("clicked", lambda *_: self._practice_speaking_note(entry))
+        tools.append(speak_btn)
         tools.append(Gtk.Box(hexpand=True))
         tools.append(_button("edit-copy-symbolic", _("Copiar"), lambda: self._copy(entry)))
         if not card:

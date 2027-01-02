@@ -24,6 +24,7 @@ cat > "$app/Contents/Info.plist" <<PLIST
 <key>CFBundlePackageType</key><string>APPL</string>
 <key>CFBundleIconFile</key><string>PodFlow.icns</string>
 <key>NSHighResolutionCapable</key><true/>
+<key>NSMicrophoneUsageDescription</key><string>PodFlow uses the microphone for English speaking and pronunciation practice.</string>
 <key>LSApplicationCategoryType</key><string>public.app-category.entertainment</string>
 </dict></plist>
 PLIST

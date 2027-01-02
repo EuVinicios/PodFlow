@@ -49,6 +49,9 @@
       <li>English flashcards from your podcasts with local spaced repetition, free practice, and export to Anki</li>
       <li xml:lang="pt-BR">Flashcards de inglês dos seus podcasts com repetição espaçada local, prática livre e exportação para o Anki</li>
       <li xml:lang="es">Tarjetas de inglés de tus podcasts con repetición espaciada local, práctica libre y exportación a Anki</li>
+      <li>Speaking practice integrated with your notebook: AI conversation, guided shadowing, and 3-2-1 fluency rounds</li>
+      <li xml:lang="pt-BR">Prática de fala integrada ao caderno: conversa com IA, shadowing guiado e rodadas de fluência 3-2-1</li>
+      <li xml:lang="es">Práctica oral integrada con tu cuaderno: conversación con IA, shadowing guiado y rondas de fluidez 3-2-1</li>
       <li>Offline downloads, a sleep timer, and pitch-preserving speed from 0.5× to 2.5×</li>
       <li xml:lang="pt-BR">Downloads offline, timer de sono e velocidade de 0,5× a 2,5× sem alterar o tom da voz</li>
       <li xml:lang="es">Descargas sin conexión, temporizador de apagado y velocidad de 0,5× a 2,5× sin cambiar el tono</li>
@@ -109,14 +112,18 @@
     <keyword>transcript</keyword>
     <keyword>translation</keyword>
     <keyword>flashcards</keyword>
+    <keyword>speaking</keyword>
+    <keyword>shadowing</keyword>
     <keyword xml:lang="pt-BR">rankings</keyword>
     <keyword xml:lang="pt-BR">transcrição</keyword>
     <keyword xml:lang="pt-BR">tradução</keyword>
     <keyword xml:lang="pt-BR">cartões</keyword>
+    <keyword xml:lang="pt-BR">conversação</keyword>
     <keyword xml:lang="es">pódcast</keyword>
     <keyword xml:lang="es">transcripción</keyword>
     <keyword xml:lang="es">traducción</keyword>
     <keyword xml:lang="es">tarjetas</keyword>
+    <keyword xml:lang="es">conversación</keyword>
   </keywords>
 
   <branding>
@@ -126,65 +133,73 @@
 
   <screenshots>
     <screenshot type="default">
-      <image type="source">https://raw.githubusercontent.com/EuVinicios/PodFlow/v0.13.1/data/screenshots/explore-en.png</image>
-      <image type="source" xml:lang="pt_BR">https://raw.githubusercontent.com/EuVinicios/PodFlow/v0.13.1/data/screenshots/explore.png</image>
-      <image type="source" xml:lang="es">https://raw.githubusercontent.com/EuVinicios/PodFlow/v0.13.1/data/screenshots/explore-es.png</image>
+      <image type="source">https://raw.githubusercontent.com/EuVinicios/PodFlow/v0.14.0/data/screenshots/explore-en.png</image>
+      <image type="source" xml:lang="pt_BR">https://raw.githubusercontent.com/EuVinicios/PodFlow/v0.14.0/data/screenshots/explore.png</image>
+      <image type="source" xml:lang="es">https://raw.githubusercontent.com/EuVinicios/PodFlow/v0.14.0/data/screenshots/explore-es.png</image>
       <caption>Browse featured shows and new releases</caption>
       <caption xml:lang="pt-BR">Explore os destaques e os lançamentos</caption>
       <caption xml:lang="es">Explora los programas destacados y los estrenos</caption>
     </screenshot>
     <screenshot>
-      <image type="source">https://raw.githubusercontent.com/EuVinicios/PodFlow/v0.13.1/data/screenshots/reading-en.png</image>
-      <image type="source" xml:lang="pt_BR">https://raw.githubusercontent.com/EuVinicios/PodFlow/v0.13.1/data/screenshots/reading.png</image>
-      <image type="source" xml:lang="es">https://raw.githubusercontent.com/EuVinicios/PodFlow/v0.13.1/data/screenshots/reading-es.png</image>
+      <image type="source">https://raw.githubusercontent.com/EuVinicios/PodFlow/v0.14.0/data/screenshots/speaking-en.png</image>
+      <image type="source" xml:lang="pt_BR">https://raw.githubusercontent.com/EuVinicios/PodFlow/v0.14.0/data/screenshots/speaking-light.png</image>
+      <image type="source" xml:lang="es">https://raw.githubusercontent.com/EuVinicios/PodFlow/v0.14.0/data/screenshots/speaking-es.png</image>
+      <caption>Practice speaking with guided shadowing and word-by-word feedback</caption>
+      <caption xml:lang="pt-BR">Pratique a fala com shadowing guiado e comparação palavra por palavra</caption>
+      <caption xml:lang="es">Practica la pronunciación con shadowing guiado y comparación palabra por palabra</caption>
+    </screenshot>
+    <screenshot>
+      <image type="source">https://raw.githubusercontent.com/EuVinicios/PodFlow/v0.14.0/data/screenshots/reading-en.png</image>
+      <image type="source" xml:lang="pt_BR">https://raw.githubusercontent.com/EuVinicios/PodFlow/v0.14.0/data/screenshots/reading.png</image>
+      <image type="source" xml:lang="es">https://raw.githubusercontent.com/EuVinicios/PodFlow/v0.14.0/data/screenshots/reading-es.png</image>
       <caption>Follow the audio and adjust the text in Reading mode</caption>
       <caption xml:lang="pt-BR">Acompanhe o áudio e ajuste o texto no Modo leitura</caption>
       <caption xml:lang="es">Sigue el audio y ajusta el texto en Modo lectura</caption>
     </screenshot>
     <screenshot>
-      <image type="source">https://raw.githubusercontent.com/EuVinicios/PodFlow/v0.13.1/data/screenshots/english-en.png</image>
-      <image type="source" xml:lang="pt_BR">https://raw.githubusercontent.com/EuVinicios/PodFlow/v0.13.1/data/screenshots/english-light.png</image>
-      <image type="source" xml:lang="es">https://raw.githubusercontent.com/EuVinicios/PodFlow/v0.13.1/data/screenshots/english-es.png</image>
+      <image type="source">https://raw.githubusercontent.com/EuVinicios/PodFlow/v0.14.0/data/screenshots/english-en.png</image>
+      <image type="source" xml:lang="pt_BR">https://raw.githubusercontent.com/EuVinicios/PodFlow/v0.14.0/data/screenshots/english-light.png</image>
+      <image type="source" xml:lang="es">https://raw.githubusercontent.com/EuVinicios/PodFlow/v0.14.0/data/screenshots/english-es.png</image>
       <caption>Study English with your podcasts and track the last 7 days</caption>
       <caption xml:lang="pt-BR">Estude inglês com seus podcasts e acompanhe os últimos 7 dias</caption>
       <caption xml:lang="es">Estudia inglés con tus podcasts y consulta los últimos 7 días</caption>
     </screenshot>
     <screenshot>
-      <image type="source">https://raw.githubusercontent.com/EuVinicios/PodFlow/v0.13.1/data/screenshots/flashcards-en.png</image>
-      <image type="source" xml:lang="pt_BR">https://raw.githubusercontent.com/EuVinicios/PodFlow/v0.13.1/data/screenshots/flashcards-light.png</image>
-      <image type="source" xml:lang="es">https://raw.githubusercontent.com/EuVinicios/PodFlow/v0.13.1/data/screenshots/flashcards-es.png</image>
+      <image type="source">https://raw.githubusercontent.com/EuVinicios/PodFlow/v0.14.0/data/screenshots/flashcards-en.png</image>
+      <image type="source" xml:lang="pt_BR">https://raw.githubusercontent.com/EuVinicios/PodFlow/v0.14.0/data/screenshots/flashcards-light.png</image>
+      <image type="source" xml:lang="es">https://raw.githubusercontent.com/EuVinicios/PodFlow/v0.14.0/data/screenshots/flashcards-es.png</image>
       <caption>Review expressions in context with daily flashcards</caption>
       <caption xml:lang="pt-BR">Revise expressões no contexto do episódio com flashcards</caption>
       <caption xml:lang="es">Repasa expresiones en el contexto del episodio con tarjetas</caption>
     </screenshot>
     <screenshot>
-      <image type="source">https://raw.githubusercontent.com/EuVinicios/PodFlow/v0.13.1/data/screenshots/queue-en.png</image>
-      <image type="source" xml:lang="pt_BR">https://raw.githubusercontent.com/EuVinicios/PodFlow/v0.13.1/data/screenshots/queue.png</image>
-      <image type="source" xml:lang="es">https://raw.githubusercontent.com/EuVinicios/PodFlow/v0.13.1/data/screenshots/queue-es.png</image>
+      <image type="source">https://raw.githubusercontent.com/EuVinicios/PodFlow/v0.14.0/data/screenshots/queue-en.png</image>
+      <image type="source" xml:lang="pt_BR">https://raw.githubusercontent.com/EuVinicios/PodFlow/v0.14.0/data/screenshots/queue.png</image>
+      <image type="source" xml:lang="es">https://raw.githubusercontent.com/EuVinicios/PodFlow/v0.14.0/data/screenshots/queue-es.png</image>
       <caption>Continue listening with the Up Next queue</caption>
       <caption xml:lang="pt-BR">Continue ouvindo com a fila A Seguir</caption>
       <caption xml:lang="es">Sigue escuchando con la cola A continuación</caption>
     </screenshot>
     <screenshot>
-      <image type="source">https://raw.githubusercontent.com/EuVinicios/PodFlow/v0.13.1/data/screenshots/sync-en.png</image>
-      <image type="source" xml:lang="pt_BR">https://raw.githubusercontent.com/EuVinicios/PodFlow/v0.13.1/data/screenshots/sync.png</image>
-      <image type="source" xml:lang="es">https://raw.githubusercontent.com/EuVinicios/PodFlow/v0.13.1/data/screenshots/sync-es.png</image>
+      <image type="source">https://raw.githubusercontent.com/EuVinicios/PodFlow/v0.14.0/data/screenshots/sync-en.png</image>
+      <image type="source" xml:lang="pt_BR">https://raw.githubusercontent.com/EuVinicios/PodFlow/v0.14.0/data/screenshots/sync.png</image>
+      <image type="source" xml:lang="es">https://raw.githubusercontent.com/EuVinicios/PodFlow/v0.14.0/data/screenshots/sync-es.png</image>
       <caption>Sync shows and playback progress</caption>
       <caption xml:lang="pt-BR">Sincronize programas e progresso de reprodução</caption>
       <caption xml:lang="es">Sincroniza tus programas y el progreso</caption>
     </screenshot>
     <screenshot>
-      <image type="source">https://raw.githubusercontent.com/EuVinicios/PodFlow/v0.13.1/data/screenshots/language-en.png</image>
-      <image type="source" xml:lang="pt_BR">https://raw.githubusercontent.com/EuVinicios/PodFlow/v0.13.1/data/screenshots/language.png</image>
-      <image type="source" xml:lang="es">https://raw.githubusercontent.com/EuVinicios/PodFlow/v0.13.1/data/screenshots/language-es.png</image>
+      <image type="source">https://raw.githubusercontent.com/EuVinicios/PodFlow/v0.14.0/data/screenshots/language-en.png</image>
+      <image type="source" xml:lang="pt_BR">https://raw.githubusercontent.com/EuVinicios/PodFlow/v0.14.0/data/screenshots/language.png</image>
+      <image type="source" xml:lang="es">https://raw.githubusercontent.com/EuVinicios/PodFlow/v0.14.0/data/screenshots/language-es.png</image>
       <caption>Choose your interface language in Preferences</caption>
       <caption xml:lang="pt-BR">Escolha o idioma da interface nas Preferências</caption>
       <caption xml:lang="es">Elige el idioma de la interfaz en Preferencias</caption>
     </screenshot>
     <screenshot>
-      <image type="source">https://raw.githubusercontent.com/EuVinicios/PodFlow/v0.13.1/data/screenshots/add-feed-en.png</image>
-      <image type="source" xml:lang="pt_BR">https://raw.githubusercontent.com/EuVinicios/PodFlow/v0.13.1/data/screenshots/add-feed.png</image>
-      <image type="source" xml:lang="es">https://raw.githubusercontent.com/EuVinicios/PodFlow/v0.13.1/data/screenshots/add-feed-es.png</image>
+      <image type="source">https://raw.githubusercontent.com/EuVinicios/PodFlow/v0.14.0/data/screenshots/add-feed-en.png</image>
+      <image type="source" xml:lang="pt_BR">https://raw.githubusercontent.com/EuVinicios/PodFlow/v0.14.0/data/screenshots/add-feed.png</image>
+      <image type="source" xml:lang="es">https://raw.githubusercontent.com/EuVinicios/PodFlow/v0.14.0/data/screenshots/add-feed-es.png</image>
       <caption>Add a podcast from its RSS feed</caption>
       <caption xml:lang="pt-BR">Adicione um podcast pelo feed RSS</caption>
       <caption xml:lang="es">Añade un podcast desde su feed RSS</caption>
@@ -192,6 +207,13 @@
   </screenshots>
 
   <releases>
+    <release version="0.14.0" date="2027-01-02">
+      <description>
+        <p>New Speaking tab under Study → English with AI conversation, guided shadowing (word-by-word comparison), and 3-2-1 fluency rounds (90s, 60s, 45s) built around your saved podcast expressions. Shadowing and fluency recording work offline, and expressions can be saved straight to flashcards.</p>
+        <p xml:lang="pt-BR">Nova aba Conversação em Estudos → Inglês com conversa com IA, shadowing guiado (comparação palavra por palavra) e rodadas de fluência 3-2-1 (90s, 60s e 45s) usando as expressões salvas dos podcasts. Shadowing e fluência funcionam offline, e as sugestões vão direto para os flashcards.</p>
+        <p xml:lang="es">Nueva pestaña Conversación en Estudio → Inglés con conversación con IA, shadowing guiado (comparación palabra por palabra) y rondas de fluidez 3-2-1 (90 s, 60 s y 45 s) usando tus expresiones guardadas. Shadowing y fluidez funcionan sin conexión y puedes guardar sugerencias en tarjetas.</p>
+      </description>
+    </release>
     <release version="0.13.1" date="2026-12-25">
       <description>
         <p>The English notebook and flashcards now separate the original sentence from its translation. Click a timestamp to hear the audio or expand an entry to read vocabulary and tips. Your notes and review history are preserved.</p>

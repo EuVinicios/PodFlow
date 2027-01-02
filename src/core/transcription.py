@@ -480,6 +480,76 @@ class TranscriptionManager(GObject.Object):
         request = partial(openrouter.suggest_routine, stats=stats.copy(), model=self.ai.study_model)
         self._run_review(request, on_done=on_done, on_error=on_error)
 
+    # -- Speaking & conversation practice --------------------------------------------
+
+    def transcribe_voice(self, wav_bytes: bytes, *,
+                         language: str = "en",
+                         on_done: Callable[[openrouter.TranscriptionResult], None],
+                         on_error: Callable[[BaseException], None]) -> None:
+        """Transcribe a user-recorded WAV clip literally (no prompt biasing)."""
+        if not self.ai.configured:
+            on_error(openrouter.OpenRouterError(_("Configure sua chave do OpenRouter nas Preferências")))
+            return
+        model = self.ai.stt_model
+
+        def worker() -> openrouter.TranscriptionResult:
+            api_key = self.ai.get_api_key()
+            if not api_key:
+                raise openrouter.OpenRouterError(_("Chave do OpenRouter não encontrada"))
+            try:
+                result = openrouter.transcribe_audio(
+                    api_key, wav_bytes, model=model, audio_format="wav",
+                    offset_seconds=0.0, language=language, prompt="",
+                )
+            except openrouter.OpenRouterError as error:
+                if error.cost_usd:
+                    self.ai.record_usage(error.cost_usd)
+                raise
+            self.ai.record_usage(result.cost_usd, result.duration_seconds)
+            return result
+
+        tasks.run_async(worker, on_done=on_done, on_error=on_error, pool=self._study_pool)
+
+    def speaking_turn(self, *,
+                      history: list[dict[str, str]],
+                      user_message: str = "",
+                      targets: list[str] | None = None,
+                      level: str = "B1",
+                      scenario: str = "notebook",
+                      feedback_mode: str = "immediate",
+                      on_done: Callable[[openrouter.ConversationTurnResult], None],
+                      on_error: Callable[[BaseException], None]) -> None:
+        request = partial(
+            openrouter.conversation_turn,
+            history=list(history),
+            user_message=user_message,
+            targets=list(targets or []),
+            level=level,
+            scenario=scenario,
+            feedback_mode=feedback_mode,
+            model=self.ai.study_model,
+            target_lang=self.ai.target_language,
+        )
+        self._run_review(request, on_done=on_done, on_error=on_error)
+
+    def speaking_summary(self, *,
+                         mode: str,
+                         level: str,
+                         turns: list[dict[str, str]],
+                         targets: list[str] | None = None,
+                         on_done: Callable[[openrouter.SpeakingSummaryResult], None],
+                         on_error: Callable[[BaseException], None]) -> None:
+        request = partial(
+            openrouter.speaking_session_summary,
+            mode=mode,
+            level=level,
+            turns=list(turns),
+            targets=list(targets or []),
+            model=self.ai.study_model,
+            target_lang=self.ai.target_language,
+        )
+        self._run_review(request, on_done=on_done, on_error=on_error)
+
     def toggle_save_note(self, note: StudyNote) -> StudyNote:
         updated = StudyNote(
             id=note.id,

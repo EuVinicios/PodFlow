@@ -64,7 +64,7 @@
     <section id="transcricao" class="section tinted">
       <div class="wrap split">
         <div>
-          <p><a href="https://github.com/EuVinicios/PodFlow/releases/tag/v0.13.1">Novidades do PodFlow 0.13.1</a></p>
+          <p><a href="https://github.com/EuVinicios/PodFlow/releases/tag/v0.14.0">Novidades do PodFlow 0.14.0</a></p>
           <h2>Mais espaço para ler enquanto ouve</h2>
           <p>Na tela <strong>Em Reprodução</strong>, abra <strong>Transcrição e Estudo</strong> e clique em <strong>Modo leitura</strong>. A frase que você ouve ganha destaque. Os controles de áudio ficam sempre à vista.</p>
           <ul class="checks">
@@ -98,6 +98,7 @@
           <ul class="checks">
             <li><strong>Caderno</strong>: filtre por podcast e clique no horário para ouvir o trecho. Expanda a <a href="#guia-ia">anotação salva</a> para ler a frase completa, a tradução e as dicas de uso.</li>
             <li><strong>Flashcards</strong>: busque uma expressão ou o texto do verso e filtre por podcast e estado do cartão. A <strong>Prática livre</strong> embaralha os cartões filtrados sem alterar a agenda. Você também pode praticar uma única anotação ou um cartão específico.</li>
+            <li><strong>Conversação</strong>: pratique a fala com as expressões do seu caderno em <strong>Conversa com IA</strong> (voz ou texto), <strong>Shadowing</strong> guiado (offline ou com avaliação palavra por palavra) e <strong>Fluência 3-2-1</strong> (90s, 60s e 45s).</li>
             <li><strong>Rotina</strong>: defina o limite de cartões novos por dia e, se quiser, peça ajuda à IA para criar cartões ou sugerir uma rotina.</li>
           </ul>
           <details>
@@ -107,6 +108,24 @@
           </details>
         </div>
         <img class="shot" src="screenshots/english-light.png" alt="Área Inglês do PodFlow com painel do dia e histórico dos últimos 7 dias" width="1270" height="810" loading="lazy">
+      </div>
+    </section>
+
+    <section id="guia-conversacao" class="section tinted">
+      <div class="wrap split">
+        <div>
+          <h2>Pratique a fala com o que você ouve</h2>
+          <p>Na nova aba <strong>Estudos → Inglês → Conversação</strong>, o PodFlow transforma as expressões do seu caderno e flashcards em três treinos complementares baseados na ciência de aquisição de idiomas.</p>
+          <ul class="checks">
+            <li><strong>Conversa com IA</strong>: diálogo por voz ou texto calibrado de A2 a C1, com correções gentis em cada turno ou só no resumo final e botão para salvar sugestões nos flashcards.</li>
+            <li><strong>Shadowing guiado</strong>: ouça o modelo (TTS local ou trecho do podcast), grave sua voz e compare o ritmo offline. Com OpenRouter, veja precisão % e diferenças palavra por palavra.</li>
+            <li><strong>Fluência 3-2-1</strong>: três rodadas mais curtas (90s → 60s → 45s) para reduzir hesitações e ganhar confiança ao falar.</li>
+          </ul>
+        </div>
+        <picture class="shot">
+          <source srcset="screenshots/speaking.png" media="(prefers-color-scheme: dark)">
+          <img src="screenshots/speaking-light.png" alt="Janela de shadowing com comparação palavra por palavra" width="1270" height="810" loading="lazy">
+        </picture>
       </div>
     </section>
 
@@ -176,7 +195,7 @@
       <div class="wrap">
         <h2>Como usar o PodFlow</h2>
         <p><a href="guide.html" lang="en" hreflang="en">Guide in English</a> · <a href="guia-es.html" lang="es" hreflang="es">Guía en español</a></p>
-        <p>Na versão 0.13.1, a transcrição acompanha melhor as pausas e o <a href="#guia-ingles">Caderno</a> separa cada frase da tradução. Abra o dicionário para <a href="screenshots/study-dialog.png">ver a nova janela de estudo</a> e escolher seus cartões.</p>
+        <p>Na versão 0.14.0, você também pode <a href="#guia-conversacao">praticar conversação</a>, shadowing e fluência 3-2-1 com as expressões do seu caderno. Abra o dicionário para <a href="screenshots/study-dialog.png">escolher seus cartões</a>.</p>
         <div class="grid">
           <article id="guia-ia" class="card">
             <h3>Transcrição e estudo com IA</h3>
@@ -272,7 +291,7 @@
             <h3>Snap Store</h3>
             <p>Procure por <strong>PodFlow</strong> na Central de Aplicativos do Ubuntu ou instale pelo terminal.</p>
             <pre><code>sudo snap install podflow</code></pre>
-            <p class="small">Para liberar o acesso ao chaveiro do sistema, conecte a interface <code>sudo snap connect podflow:password-manager-service</code>.</p>
+            <p class="small">Chaveiro: <code>sudo snap connect podflow:password-manager-service</code> · Microfone: <code>sudo snap connect podflow:audio-record</code>.</p>
             <p><a href="https://snapcraft.io/podflow">Ver na Snap Store</a></p>
           </article>
           <article class="card">

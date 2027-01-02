@@ -36,6 +36,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--flashcards", action="store_true", help="only capture the review dialog")
     parser.add_argument("--reading", action="store_true", help="show both transcript layouts offline")
     parser.add_argument("--english", action="store_true", help="show the global notebook with synthetic data")
+    parser.add_argument("--speaking", action="store_true", help="show the speaking practice tab and dialog offline")
     parser.add_argument("--smoke", action="store_true",
                         help="offline smoke test: visit every screen, write nothing")
     parser.add_argument("--wait", type=float, default=5.0, help="seconds to wait per screen")
@@ -43,7 +44,7 @@ def parse_args() -> argparse.Namespace:
 
 
 ARGS = parse_args()
-if ARGS.smoke or ARGS.english or ARGS.reading:
+if ARGS.smoke or ARGS.english or ARGS.reading or ARGS.speaking:
     _tmp = tempfile.mkdtemp(prefix="podflow-smoke-")
     os.environ["XDG_DATA_HOME"] = os.path.join(_tmp, "data")
     os.environ["XDG_CACHE_HOME"] = os.path.join(_tmp, "cache")
@@ -275,6 +276,57 @@ class Director:
         db._exec("UPDATE review_cards SET due=?,reps=1 WHERE note_id IN ('sample:3','sample:4')", (now-1,))
         self.section("english")
 
+    def open_speaking_demo(self) -> None:
+        self.open_english()
+        db = self.app.db
+        now = int(time.time())
+        db.create_speaking_session("demo-spk-1", "shadowing", level="B1", scenario="notebook")
+        db.update_speaking_session("demo-spk-1", turns_count=4, words_spoken=38,
+                                   avg_accuracy=91.0, avg_wpm=128.0, duration_sec=22.0)
+        db.create_speaking_session("demo-spk-2", "conversation", level="B1", scenario="daily")
+        db.update_speaking_session(
+            "demo-spk-2", turns_count=6, words_spoken=84, avg_wpm=118.0, duration_sec=44.0,
+            summary={"overview": "Ótima fluidez ao usar expressões do caderno."
+                     if current_language() == "pt_BR"
+                     else ("Great fluency using expressions from your notebook."
+                           if current_language() == "en"
+                           else "Gran fluidez al usar expresiones de tu cuaderno.")})
+        # Touch updated_at so ordering is deterministic
+        db._exec("UPDATE speaking_sessions SET updated_at = ? WHERE id = 'demo-spk-1'", (now,))
+        db._exec("UPDATE speaking_sessions SET updated_at = ? WHERE id = 'demo-spk-2'", (now - 3600,))
+        self.win._page("english").tabs.set_active_name("speaking")
+
+    def open_speaking_dialog_demo(self) -> None:
+        from src.core.speaking import SpeakingTarget, align_utterance
+        from src.ui.speaking import label as _spk_label
+
+        view = self.win._page("english")
+        targets = [
+            SpeakingTarget("figure it out", "descobrir como resolver",
+                           "We’ll figure it out as we go.",
+                           "Vamos descobrir como fazer no caminho."
+                           if current_language() == "pt_BR"
+                           else "Lo resolveremos sobre la marcha."),
+            SpeakingTarget("one step at a time", "um passo de cada vez",
+                           "Take it one step at a time."),
+        ]
+        view.speaking.start(self.win, mode="shadowing", targets=targets, level="B1")
+        # Show a realistic alignment preview inside the demo dialog (no mic needed)
+        box = view.speaking._column if hasattr(view.speaking, "_column") else Gtk.Box(
+            orientation=Gtk.Orientation.VERTICAL, spacing=10, css_classes=["card", "speaking-shadow-result"])
+        res = align_utterance("We’ll figure it out as we go.", "we'll figure out as we go", 2.8)
+        badges = Gtk.Box(spacing=8)
+        badges.append(_spk_label(f"{int(round(res.accuracy))}% " + (
+            "de precisão" if current_language() == "pt_BR" else ("accuracy" if current_language() == "en" else "de precisión")),
+            ("transcript-status-pill", "success", "numeric")))
+        badges.append(_spk_label(f"{res.wpm} " + ("wpm" if current_language() == "en" else "ppm"),
+                                 ("transcript-status-pill", "numeric")))
+        box.append(badges)
+        diff = _spk_label("", ("speaking-diff",), wrap=True)
+        diff.set_markup(res.markup)
+        box.append(diff)
+        view.speaking._shadow_result.append(box)
+
 
 def start(app: PodFlowApplication) -> None:
     if ARGS.dark:
@@ -291,6 +343,14 @@ def start(app: PodFlowApplication) -> None:
         d.add("captura cartões", lambda: d.shot("cards"), 0.2)
         d.add("rotina", lambda: d.win._page("english").tabs.set_active_name("routine"), 0.4)
         d.add("captura rotina", lambda: d.shot("plan"), 0.2)
+        d.run()
+        return
+    if ARGS.speaking:
+        d.add("aba conversação", d.open_speaking_demo, 0.8)
+        d.add("captura aba conversação", lambda: d.shot("speaking-tab"), 0.2)
+        d.add("janela prática de fala", d.open_speaking_dialog_demo, 0.6)
+        d.add("captura prática de fala", lambda: d.shot("speaking"), 0.2)
+        d.add("fechar prática de fala", lambda: d.win.speaking.close(), 0.3)
         d.run()
         return
     if ARGS.reading or ARGS.smoke:
@@ -323,6 +383,7 @@ def start(app: PodFlowApplication) -> None:
             d.add("prática livre", lambda: d.win._page("english").practice.emit("clicked"), 0.4)
             d.add("revelar na prática", lambda: d.win.get_visible_dialog()._reveal(), 0.3)
             d.add("fechar prática", lambda: d.win.get_visible_dialog().close(), 0.4)
+            d.add("conversação", lambda: d.win._page("english").tabs.set_active_name("speaking"), 0.3)
             d.add("rotina de estudo", lambda: d.win._page("english").tabs.set_active_name("routine"), 0.3)
         if ARGS.flashcards:
             d.run()

@@ -53,6 +53,7 @@ class PodFlowWindow(Adw.ApplicationWindow):
         self._sidebar_icon_only = app.db.get_setting("sidebar_icon_only", False)
         self._current_section = ""
         self._flashcards = None
+        self._speaking = None
 
         self._build()
         self._install_actions()
@@ -186,6 +187,7 @@ class PodFlowWindow(Adw.ApplicationWindow):
         library.append(_("Atualizar biblioteca"), "app.refresh")
         library.append(_("Adicionar feed RSS…"), "app.add-feed")
         library.append(_("Treinar com flashcards"), "win.flashcards")
+        library.append(_("Praticar conversação"), "win.speaking")
         menu.append_section(None, library)
         view = Gio.Menu()
         view.append(_("Mostrar menu lateral") if self._sidebar_icon_only else _("Ocultar menu lateral"),
@@ -259,6 +261,7 @@ class PodFlowWindow(Adw.ApplicationWindow):
         add("close-now-playing", lambda *_: self.close_now_playing())
         add("toggle-now-playing", lambda *_: self.toggle_now_playing())
         add("flashcards", lambda *_: self._show_flashcards())
+        add("speaking", lambda *_: self._show_speaking())
         add("search", lambda *_: self._focus_search())
         add("refresh", lambda *_: self._refresh_visible())
         add("toggle-sidebar", lambda *_: self.toggle_sidebar())
@@ -272,9 +275,21 @@ class PodFlowWindow(Adw.ApplicationWindow):
             self._flashcards = FlashcardsDialog(self.app)
         return self._flashcards
 
+    @property
+    def speaking(self):
+        from .ui.speaking import SpeakingDialog
+
+        if self._speaking is None:
+            self._speaking = SpeakingDialog(self.app, voice=self.flashcards.voice)
+        return self._speaking
+
     def _show_flashcards(self) -> None:
         if self.get_visible_dialog() is None:
             self.flashcards.present(self)
+
+    def _show_speaking(self) -> None:
+        self.show_section("english")
+        self._page("english").tabs.set_active_name("speaking")
 
     def toggle_sidebar(self) -> None:
         if self.split.get_collapsed():
@@ -367,7 +382,7 @@ class PodFlowWindow(Adw.ApplicationWindow):
     def _english_view(self):
         from .ui.views.english_view import EnglishView
 
-        return EnglishView(self.flashcards)
+        return EnglishView(self.flashcards, self.speaking)
 
     def show_section(self, name: str) -> None:
         self.close_now_playing()
